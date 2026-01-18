@@ -1,0 +1,141 @@
+#!/bin/bash
+# Pre-commit hook that:
+# 1. Updates version.py with correct version info (if script exists)
+# 2. Prevents committing private content to public branches
+#    - Checks built-in patterns (CLAUDE.md, private/, etc.)
+#    - Checks project-specific patterns from .gitprivate
+
+# Get current branch name
+current_branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+
+# Get the repository root
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+GITPRIVATE_FILE="$REPO_ROOT/.gitprivate"
+
+# Change to repository root for script execution
+cd "$REPO_ROOT" 2>/dev/null || true
+
+# PART 1: Update version.py (Two-Phase Process) - Optional
+# -----------------------------------------------
+UPDATE_SCRIPT="$REPO_ROOT/scripts/update-version.sh"
+if [ -f "$UPDATE_SCRIPT" ]; then
+    UPDATE_OUTPUT=$("$UPDATE_SCRIPT" --auto 2>&1)
+    UPDATE_EXIT=$?
+
+    if [ $UPDATE_EXIT -eq 0 ]; then
+        git add version.py 2>/dev/null || true
+        echo "Version updated and staged for commit"
+    fi
+fi
+
+# PART 2: Check for private content
+# -------------------------------------------------
+# Define private branches where private content is allowed
+case "$current_branch" in
+    local|private|feature/*|feat/*|prototype/*|experiment/*|spike/*)
+        echo "Private branch: $current_branch - all content allowed"
+        exit 0
+        ;;
+    main|dev|live|test|production|staging|prod|master)
+        echo "Pre-Commit Check - Branch: $current_branch (public)"
+        ;;
+    *)
+        echo "Pre-Commit Check - Branch: $current_branch (public)"
+        ;;
+esac
+
+# Build list of private file patterns
+# Start with built-in patterns
+PRIVATE_PATTERNS=(
+    "^.*/__private__.*"
+    "^.*/private_.*"
+    "^.*~$"
+    "^.*.backup$"
+    "^.*.bak$"
+    "^.*.log$"
+    "^.*.tmp$"
+    "^.env.*"
+    "^.env.local$"
+    "^.env.private$"
+    "^.repokit.json$"
+    "^CLAUDE.md$"
+    "^Clipboard Text.*"
+    "^convos/"
+    "^credentials/"
+    "^logs/"
+    "^nul$"
+    "^private/"
+    "^revisions/"
+    "^secrets/"
+    "^test-runs/"
+    "^test_runs/"
+)
+
+# Add patterns from .gitprivate if it exists
+if [ -f "$GITPRIVATE_FILE" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        # Skip comments and blank lines
+        [[ "$line" =~ ^[[:space:]]*# ]] && continue
+        [[ -z "${line// }" ]] && continue
+
+        # Trim whitespace
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [ -z "$line" ] && continue
+
+        # Convert to regex pattern
+        # Escape special regex chars, then convert to pattern
+        escaped=$(echo "$line" | sed 's/[.[\*^$()+?{|]/\\&/g')
+
+        # Handle directory patterns (ending with /)
+        if [[ "$line" == */ ]]; then
+            PRIVATE_PATTERNS+=("^${escaped}.*")
+        else
+            PRIVATE_PATTERNS+=("^${escaped}$")
+        fi
+    done < "$GITPRIVATE_FILE"
+fi
+
+# Build combined regex pattern
+COMBINED_PATTERN=$(IFS='|'; echo "${PRIVATE_PATTERNS[*]}")
+
+# Check staged files against private patterns
+has_private_content=0
+for file in $(git diff --cached --name-only); do
+    if echo "$file" | grep -q -E "$COMBINED_PATTERN"; then
+        if [ $has_private_content -eq 0 ]; then
+            echo ""
+            echo "COMMIT BLOCKED - Private Content Protection"
+            echo ""
+            echo "ERROR: Attempting to commit private files to public branch '$current_branch':"
+            echo ""
+            has_private_content=1
+        fi
+        echo "  - $file"
+    fi
+done
+
+if [ $has_private_content -eq 1 ]; then
+    echo ""
+    echo "These files should only exist in private branches."
+    echo "To fix this:"
+    echo "  1. Switch to private branch: git checkout private"
+    echo "  2. Or unstage these files: git reset HEAD <file>"
+    echo "  3. Or use git-private-switch for safe branch switching"
+    echo ""
+    exit 1
+fi
+
+# Check for large files (>10MB)
+for file in $(git diff --cached --name-only); do
+    if [ -f "$file" ]; then
+        size=$(du -k "$file" 2>/dev/null | awk '{print $1}')
+        if [ -n "$size" ] && [ "$size" -gt 10240 ]; then
+            echo "ERROR: File $file is too large ($size KB)"
+            echo "Consider using Git LFS or add to .gitignore"
+            exit 1
+        fi
+    fi
+done
+
+exit 0

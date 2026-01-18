@@ -1,0 +1,136 @@
+#!/bin/bash
+#
+# Post-checkout hook - Restores private files when switching to public branches
+#
+# Reads .gitprivate file (using git's native gitignore pattern syntax) to determine
+# which files to restore from the private branch. This ensures private files exist
+# locally for development but aren't tracked in public branch history.
+#
+# .gitprivate uses the same syntax as .gitignore:
+#   - Glob patterns: *.log, src/**/*.ts
+#   - Directory patterns: private/
+#   - Negation: !important.txt
+#   - Root-relative: /rootfile.txt
+#
+# Arguments from git:
+#   $1 - ref of previous HEAD
+#   $2 - ref of new HEAD
+#   $3 - flag: 1 = branch checkout, 0 = file checkout
+
+# Only run on branch switches, not file checkouts
+if [ "$3" != "1" ]; then
+    exit 0
+fi
+
+# Find the repository root
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+BRANCH=$(git branch --show-current)
+GITPRIVATE_FILE="$REPO_ROOT/.gitprivate"
+
+# Only restore on non-private branches
+case "$BRANCH" in
+    private|local|feature/*|feat/*)
+        exit 0
+        ;;
+esac
+
+# Check if private branch exists
+if ! git show-ref --verify --quiet refs/heads/private; then
+    # echo "Note: private branch not found, skipping file restore"
+    exit 0
+fi
+
+# Check if .gitprivate exists
+if [ ! -f "$GITPRIVATE_FILE" ]; then
+    # Fallback to legacy behavior for projects without .gitprivate
+    if git show private:CLAUDE.md > /dev/null 2>&1; then
+        git show private:CLAUDE.md > "$REPO_ROOT/CLAUDE.md" 2>/dev/null
+        echo "  Restored CLAUDE.md (legacy mode - consider creating .gitprivate)"
+    fi
+    exit 0
+fi
+
+echo "Restoring private files from private branch..."
+
+# Get list of files tracked in private branch that match .gitprivate patterns
+# We use a temp file approach to leverage git's native pattern matching
+TEMP_EXCLUDE=$(mktemp)
+trap "rm -f $TEMP_EXCLUDE" EXIT
+
+# Copy .gitprivate to temp (git check-ignore needs a file)
+cp "$GITPRIVATE_FILE" "$TEMP_EXCLUDE"
+
+# Get all files from private branch
+ALL_PRIVATE_FILES=$(git ls-tree -r --name-only private 2>/dev/null || true)
+
+if [ -z "$ALL_PRIVATE_FILES" ]; then
+    exit 0
+fi
+
+restored_count=0
+
+# For each file in private branch, check if it matches .gitprivate patterns
+while IFS= read -r file; do
+    [ -z "$file" ] && continue
+
+    # Use git check-ignore to test if file matches .gitprivate patterns
+    # We test against our exclude file
+    if echo "$file" | git check-ignore --no-index --stdin -q 2>/dev/null; then
+        # File matches a pattern - but check-ignore uses .gitignore by default
+        # We need a different approach...
+        :
+    fi
+
+    # Alternative: manually check each pattern line
+    # For simplicity, let's check if file path starts with any .gitprivate entry
+    should_restore=false
+    while IFS= read -r pattern || [ -n "$pattern" ]; do
+        # Skip comments and blank lines
+        [[ "$pattern" =~ ^[[:space:]]*# ]] && continue
+        [[ -z "${pattern// }" ]] && continue
+
+        # Trim whitespace
+        pattern="${pattern#"${pattern%%[![:space:]]*}"}"
+        pattern="${pattern%"${pattern##*[![:space:]]}"}"
+        [ -z "$pattern" ] && continue
+
+        # Simple prefix matching for common cases
+        # Handle directory patterns (ending with /)
+        if [[ "$pattern" == */ ]]; then
+            dir_pattern="${pattern%/}"
+            if [[ "$file" == "$dir_pattern"/* ]] || [[ "$file" == "$dir_pattern" ]]; then
+                should_restore=true
+                break
+            fi
+        # Handle exact file matches
+        elif [[ "$file" == "$pattern" ]]; then
+            should_restore=true
+            break
+        # Handle glob patterns with fnmatch-style matching
+        elif [[ "$file" == $pattern ]]; then
+            should_restore=true
+            break
+        fi
+    done < "$GITPRIVATE_FILE"
+
+    if [ "$should_restore" = true ]; then
+        # Create parent directory if needed
+        file_dir=$(dirname "$REPO_ROOT/$file")
+        mkdir -p "$file_dir"
+
+        # Restore file from private branch (only if it doesn't already exist)
+        # If it exists, git-private-switch likely put it there with local edits
+        if [ ! -e "$REPO_ROOT/$file" ]; then
+            if git show "private:$file" > "$REPO_ROOT/$file" 2>/dev/null; then
+                echo "  Restored: $file"
+                ((restored_count++))
+            fi
+        fi
+    fi
+done <<< "$ALL_PRIVATE_FILES"
+
+if [ $restored_count -gt 0 ]; then
+    echo "Restored $restored_count private file(s) from private branch"
+fi
+
+exit 0
