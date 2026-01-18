@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base styles */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: theme('colors.canvas.bg');
+}
+
+::-webkit-scrollbar-thumb {
+  background: theme('colors.canvas.border');
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: theme('colors.gray.600');
+}
+
+/* Graph canvas styles */
+.graph-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.graph-svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.graph-svg:active {
+  cursor: grabbing;
+}
+
+/* Node styles */
+.node {
+  cursor: pointer;
+}
+
+/* Hover effect on the node body (rect), not the group which has D3 transform */
+.node:hover .node-body {
+  filter: brightness(1.2);
+}
+
+.node-body {
+  transition: filter 0.1s ease;
+}
+
+.node-label {
+  font-family: theme('fontFamily.sans');
+  font-size: 12px;
+  fill: theme('colors.gray.100');
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Edge styles */
+.edge {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.edge-parent-child {
+  stroke: theme('colors.edge.parent');
+  stroke-width: 2;
+}
+
+.edge-cosubstantial {
+  stroke: theme('colors.edge.cosubstantial');
+  stroke-width: 3;
+}
+
+.edge-weak {
+  stroke: theme('colors.edge.weak');
+  stroke-width: 1.5;
+  stroke-dasharray: 5, 5;
+}
+
+.edge-dependency {
+  stroke: theme('colors.edge.dependency');
+  stroke-width: 2;
+  stroke-dasharray: 2, 4;
+}
+
+/* Zone boundary styles */
+.zone-boundary {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 10, 5;
+  opacity: 0.6;
+}
+
+.zone-philosophy { stroke: theme('colors.puvm.philosophy.border'); }
+.zone-utility { stroke: theme('colors.puvm.utility.border'); }
+.zone-value { stroke: theme('colors.puvm.value.border'); }
+.zone-marketing { stroke: theme('colors.puvm.marketing.border'); }
+.zone-personal { stroke: theme('colors.puvm.personal.border'); }
+
+/* PUVM node accent colors */
+.node-philosophy .node-body { fill: theme('colors.puvm.philosophy.dark'); stroke: theme('colors.puvm.philosophy.border'); }
+.node-utility .node-body { fill: theme('colors.puvm.utility.dark'); stroke: theme('colors.puvm.utility.border'); }
+.node-value .node-body { fill: theme('colors.puvm.value.dark'); stroke: theme('colors.puvm.value.border'); }
+.node-marketing .node-body { fill: theme('colors.puvm.marketing.dark'); stroke: theme('colors.puvm.marketing.border'); }
+.node-personal .node-body { fill: theme('colors.puvm.personal.dark'); stroke: theme('colors.puvm.personal.border'); }
+
+/* Selection state */
+.node.selected .node-body {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+.edge.selected {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+/* Toolbar styles */
+@layer components {
+  .toolbar {
+    @apply fixed top-4 left-4 flex gap-2 bg-canvas-surface border border-canvas-border rounded-lg p-2 shadow-lg z-50;
+  }
+
+  .toolbar-btn {
+    @apply px-3 py-2 rounded-md text-sm font-medium transition-colors;
+    @apply hover:bg-gray-700 active:bg-gray-600;
+    @apply focus:outline-none focus:ring-2 focus:ring-blue-500;
+  }
+
+  .toolbar-btn-primary {
+    @apply bg-blue-600 hover:bg-blue-500 text-white;
+  }
+
+  .panel {
+    @apply fixed bg-canvas-surface border border-canvas-border rounded-lg shadow-lg z-40;
+  }
+}

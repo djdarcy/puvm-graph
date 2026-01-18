@@ -1,0 +1,9 @@
+This is a placeholder. Generate actual PNG icons using:
+
+1. Create an SVG icon
+2. Use a tool like https://realfavicongenerator.net/ or
+3. Use sharp/imagemagick to generate all sizes
+
+Required sizes: 72, 96, 128, 144, 152, 192, 384, 512
+
+For now, the PWA will work without icons (just won't have a custom icon).
