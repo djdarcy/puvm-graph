@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to PUVM Graph will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-01-17
+
+### Added
+- Initial project scaffold with React 18 + TypeScript + Vite
+- D3.js graph rendering with SVG
+- Zoom and pan navigation with mouse wheel and drag
+- PUVM zone coloring system (Philosophy/Utility/Value/Marketing/Personal)
+- Node types: item, project, concept-zone, text
+- Edge types: parent-child, cosubstantial, weak, dependency
+- Toolbar with "Add Node" dropdown menu for zone/type selection
+- Double-click on canvas to create nodes at cursor position
+- Property panel for editing node attributes (label, type, zone, priority, description)
+- Property panel for editing edge attributes (relation type, label)
+- Node drag-and-drop repositioning
+- Export graph to JSON file
+- Import graph from JSON file
+- "Load Test Data" button with ~70 sample nodes mirroring PUVM structure
+- "Save View" for capturing layout snapshots
+- "Clear" button to reset graph
+- Zustand state management with localStorage persistence
+- Tailwind CSS styling with custom PUVM color theme
+- PWA manifest and Vite PWA plugin configuration
+- Escape key to deselect nodes/edges
+
+### Fixed
+- Node jumping bug caused by CSS transform conflicting with D3 positioning
+- PropertyPanel type/zone changes not persisting (React state timing issue)
+
+### Technical
+- D3 drag behavior configured with `.container()` and `.subject()` for proper coordinate handling within zoom-transformed groups
+- Hover effects moved from CSS transform to filter:brightness to avoid D3 conflicts

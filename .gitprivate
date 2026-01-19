@@ -1,0 +1,18 @@
+# .gitprivate - Files that should only be tracked on private branch
+# These files will be:
+#   1. Restored from private branch when switching to public branches (post-checkout)
+#   2. Blocked from commits on public branches (pre-commit)
+#   3. Stashed before branch switches to preserve local edits
+#
+# Format: One file/pattern per line (similar to .gitignore)
+# Lines starting with # are comments
+# Blank lines are ignored
+
+# Claude Code project file
+CLAUDE.md
+
+# Private development folders
+private/
+
+# Project-specific private data (personal project names)
+src/data/testData-private.ts
