@@ -39,7 +39,7 @@ export default function Toolbar() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${canvas.name || 'puvm-graph'}.json`;
+    a.download = `${canvas.name || 'bigthink-mindmap'}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

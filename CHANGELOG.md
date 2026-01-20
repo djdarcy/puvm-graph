@@ -1,9 +1,26 @@
 # Changelog
 
-All notable changes to PUVM Graph will be documented in this file.
+All notable changes to BigThink MindMap will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- **Graph Algorithm API** ([#8](https://github.com/djdarcy/bigthink-mindmap/issues/8)) - Integrated [Graphology](https://graphology.github.io/) for efficient graph operations
+  - Traversal: `getChildren`, `getParents`, `getDescendants`, `getAncestors`, `getReachableNodes`
+  - Cycle detection: `wouldCreateCycle`, `hasCycles`, `findCycles`
+  - Connected components: `getConnectedComponents`, `getComponentContaining`, `areConnected`
+  - Topological operations: `getTopologicalOrder`, `getRootNodes`, `getLeafNodes`, `getNodeDepth`
+- `useGraphAlgorithms` React hook for accessing graph algorithms in components
+- Version tracking (`_version`) in Zustand store for efficient algorithm sync
+- Unit test suite for GraphAlgorithmAPI (43 tests)
+- Developer documentation: `docs/graph-algorithms.md`
+
+### Changed
+- Renamed project from "PUVM Graph" to "BigThink MindMap"
+- Updated localStorage key to `bigthink-mindmap-storage`
 
 ## [0.1.0] - 2026-01-17
 

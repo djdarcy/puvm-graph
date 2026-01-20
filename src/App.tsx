@@ -71,7 +71,7 @@ function App() {
            'Click to select'}
         </span>
         <div className="flex-1" />
-        <span>PUVM Graph v0.1.0</span>
+        <span>BigThink MindMap v0.1.0</span>
       </div>
     </div>
   );
