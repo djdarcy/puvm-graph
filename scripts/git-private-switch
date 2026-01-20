@@ -50,6 +50,31 @@
 #   7. Install hooks:         ./scripts/install-hooks.sh
 #
 #   Future enhancement: Add 'git-private-switch --init-public <branch>' command
+#
+# OPTIONAL: AUTO-INTERCEPT git switch/checkout
+#   To automatically use this script when running 'git switch' or 'git checkout',
+#   add this function to your ~/.bashrc or ~/.bash_profile:
+#
+#   git() {
+#       if [[ "$1" == "switch" || "$1" == "checkout" ]]; then
+#           if [[ -f ".gitprivate" ]]; then
+#               local script="" repo_root=$(command git rev-parse --show-toplevel 2>/dev/null)
+#               for loc in "./git-private-switch" "./scripts/git-private-switch" \
+#                          "$repo_root/git-private-switch" "$repo_root/scripts/git-private-switch"; do
+#                   [[ -f "$loc" ]] && script="$loc" && break
+#               done
+#               [[ -n "$script" ]] && { shift; bash "$script" "$@"; return; }
+#           fi
+#       fi
+#       command git "$@"
+#   }
+#
+#   This transparently routes 'git switch' through git-private-switch when:
+#   - The current directory has a .gitprivate file
+#   - The git-private-switch script is found in the repo
+#   All other git commands pass through normally.
+#
+#   To install: Run './scripts/install-hooks.sh --with-shell-wrapper'
 
 set -e
 

@@ -204,4 +204,52 @@ if [ "$INSTALL_STANDARD" = true ]; then
 fi
 
 echo ""
+
+# Check for --with-shell-wrapper flag or offer to install
+INSTALL_WRAPPER=false
+if [[ "$*" == *"--with-shell-wrapper"* ]]; then
+    INSTALL_WRAPPER=true
+else
+    echo -e "${BLUE}Optional: Shell wrapper for git switch${NC}"
+    echo "The git-private-switch script can be auto-invoked when you run 'git switch'"
+    echo "by adding a shell function to your ~/.bashrc"
+    echo ""
+    read -p "Install shell wrapper? (y/N): " -n 1 -r
+    echo ""
+    [[ $REPLY =~ ^[Yy]$ ]] && INSTALL_WRAPPER=true
+fi
+
+if [ "$INSTALL_WRAPPER" = true ]; then
+    BASHRC="$HOME/.bashrc"
+    WRAPPER_MARKER="# git-private-switch wrapper"
+
+    # Check if already installed
+    if grep -q "$WRAPPER_MARKER" "$BASHRC" 2>/dev/null; then
+        echo -e "${YELLOW}Shell wrapper already installed in $BASHRC${NC}"
+    else
+        echo -e "${BLUE}Adding git wrapper to $BASHRC...${NC}"
+        cat >> "$BASHRC" << 'WRAPPER_EOF'
+
+# git-private-switch wrapper
+# Auto-uses git-private-switch when .gitprivate exists in repo
+git() {
+    if [[ "$1" == "switch" || "$1" == "checkout" ]]; then
+        if [[ -f ".gitprivate" ]]; then
+            local script="" repo_root=$(command git rev-parse --show-toplevel 2>/dev/null)
+            for loc in "./git-private-switch" "./scripts/git-private-switch" \
+                       "$repo_root/git-private-switch" "$repo_root/scripts/git-private-switch"; do
+                [[ -f "$loc" ]] && script="$loc" && break
+            done
+            [[ -n "$script" ]] && { shift; bash "$script" "$@"; return; }
+        fi
+    fi
+    command git "$@"
+}
+WRAPPER_EOF
+        echo -e "${GREEN}✓${NC} Shell wrapper installed"
+        echo -e "${YELLOW}Note:${NC} Run 'source ~/.bashrc' or start a new terminal to activate"
+    fi
+fi
+
+echo ""
 echo -e "${GREEN}Ready to track versions securely!${NC}"
