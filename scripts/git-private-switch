@@ -2,15 +2,34 @@
 #
 # git-private-switch - Safe branch switching that preserves private file edits
 #
+# PROBLEM THIS SOLVES:
+#   When you have files tracked on 'private' branch but NOT on 'main' (public):
+#   - Standard 'git switch main' DELETES those files from disk
+#   - If you have local edits, git may block the switch entirely
+#   - You need the files locally for development, but not in public history
+#
+# HOW IT WORKS:
+#   1. Reads .gitprivate to find private file patterns
+#   2. For TRACKED files with modifications:
+#      - Uses 'git stash' to save changes (proper git merge machinery)
+#      - After switch, applies stash - git detects real conflicts
+#   3. For UNTRACKED files:
+#      - Copies to temp directory (git stash can't handle these)
+#      - After switch, restores from temp
+#   4. Handles expected "modify/delete" conflicts automatically:
+#      - File tracked on private, deleted on main = expected
+#      - Script resolves these, preserving your edits
+#      - Real content conflicts still require manual resolution
+#
+# WHY GIT STASH (not temp copy for everything):
+#   - Git stash uses proper merge machinery
+#   - If someone updated the file on private branch while you had local edits,
+#     git stash pop will detect the conflict and let you resolve it
+#   - Blind copy would silently lose upstream changes
+#
 # Usage: git-private-switch <branch-name>
 #        git-private-switch main
 #        git-private-switch private
-#
-# This script:
-#   1. Reads .gitprivate (uses git's native gitignore pattern syntax)
-#   2. COPIES any private files to a temp location before switching
-#   3. Performs the git switch/checkout (post-checkout hook may restore files)
-#   4. COPIES the temp files back, preserving your local edits
 #
 # .gitprivate uses the same syntax as .gitignore:
 #   - Glob patterns: *.log, src/**/*.ts
@@ -74,18 +93,10 @@ if [ ! -f "$GITPRIVATE_FILE" ]; then
     exit 0
 fi
 
-# Create temp directory for private file backups
-TEMP_DIR=$(mktemp -d)
-trap "rm -rf $TEMP_DIR" EXIT
-
-# Use git's native pattern matching to find private files
-# This supports full gitignore syntax: globs, **, negation, etc.
 cd "$REPO_ROOT"
 
 # Get list of ALL files (tracked and untracked) that match .gitprivate patterns
-# Using git ls-files for tracked files
 TRACKED_PRIVATE=$(git ls-files --cached --ignored --exclude-from="$GITPRIVATE_FILE" 2>/dev/null || true)
-# Using git ls-files for untracked files
 UNTRACKED_PRIVATE=$(git ls-files -o --ignored --exclude-from="$GITPRIVATE_FILE" 2>/dev/null || true)
 
 # Combine and deduplicate
@@ -97,52 +108,132 @@ if [ -z "$PRIVATE_FILE_LIST" ]; then
     exit 0
 fi
 
-# Backup private files
-BACKED_UP_FILES=()
+# Separate tracked (can be stashed) from untracked (must be temp-copied)
+TRACKED_FILES=()
+UNTRACKED_FILES=()
+
 while IFS= read -r file; do
     [ -z "$file" ] && continue
     [ -e "$REPO_ROOT/$file" ] || continue
 
-    # Create directory structure in temp
-    mkdir -p "$TEMP_DIR/$(dirname "$file")"
-
-    # Copy file to temp
-    if [ -f "$REPO_ROOT/$file" ]; then
-        cp "$REPO_ROOT/$file" "$TEMP_DIR/$file"
-        BACKED_UP_FILES+=("$file")
-    elif [ -d "$REPO_ROOT/$file" ]; then
-        cp -r "$REPO_ROOT/$file" "$TEMP_DIR/$file"
-        BACKED_UP_FILES+=("$file/")
+    if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+        TRACKED_FILES+=("$file")
+    else
+        UNTRACKED_FILES+=("$file")
     fi
 done <<< "$PRIVATE_FILE_LIST"
 
-if [ ${#BACKED_UP_FILES[@]} -gt 0 ]; then
-    echo -e "${YELLOW}Backing up ${#BACKED_UP_FILES[@]} private file(s):${NC}"
-    for f in "${BACKED_UP_FILES[@]}"; do
+# Report what we found
+if [ ${#TRACKED_FILES[@]} -gt 0 ]; then
+    echo -e "${YELLOW}Tracked private files (will use git stash):${NC}"
+    for f in "${TRACKED_FILES[@]}"; do
         echo "  - $f"
     done
 fi
 
-# Remove private files before switch to avoid conflicts
-for f in "${BACKED_UP_FILES[@]}"; do
-    rm -rf "$REPO_ROOT/$f" 2>/dev/null || true
-done
+if [ ${#UNTRACKED_FILES[@]} -gt 0 ]; then
+    echo -e "${YELLOW}Untracked private files (will backup to temp):${NC}"
+    for f in "${UNTRACKED_FILES[@]}"; do
+        echo "  - $f"
+    done
+fi
+
+# Handle tracked files with git stash
+STASH_CREATED=false
+if [ ${#TRACKED_FILES[@]} -gt 0 ]; then
+    # Check if any tracked private files have modifications
+    MODIFIED_TRACKED=()
+    for f in "${TRACKED_FILES[@]}"; do
+        if ! git diff --quiet "$f" 2>/dev/null || ! git diff --cached --quiet "$f" 2>/dev/null; then
+            MODIFIED_TRACKED+=("$f")
+        fi
+    done
+
+    if [ ${#MODIFIED_TRACKED[@]} -gt 0 ]; then
+        echo -e "${BLUE}Stashing modified private files...${NC}"
+        # Create stash with only the private files
+        git stash push -m "git-private-switch: $CURRENT_BRANCH -> $TARGET_BRANCH" -- "${MODIFIED_TRACKED[@]}"
+        STASH_CREATED=true
+    fi
+fi
+
+# Handle untracked files with temp backup (git stash can't handle these if they don't exist on target)
+TEMP_DIR=""
+if [ ${#UNTRACKED_FILES[@]} -gt 0 ]; then
+    TEMP_DIR=$(mktemp -d)
+    trap "rm -rf '$TEMP_DIR'" EXIT
+
+    echo -e "${BLUE}Backing up untracked private files to temp...${NC}"
+    for f in "${UNTRACKED_FILES[@]}"; do
+        mkdir -p "$TEMP_DIR/$(dirname "$f")"
+        if [ -f "$REPO_ROOT/$f" ]; then
+            cp "$REPO_ROOT/$f" "$TEMP_DIR/$f"
+        elif [ -d "$REPO_ROOT/$f" ]; then
+            cp -r "$REPO_ROOT/$f" "$TEMP_DIR/$f"
+        fi
+        # Remove to avoid git switch conflict
+        rm -rf "$REPO_ROOT/$f"
+    done
+fi
 
 # Perform the branch switch
-# The post-checkout hook will restore private files from private branch
+# The post-checkout hook may restore private files from private branch
 echo -e "${BLUE}Switching to ${TARGET_BRANCH}...${NC}"
 git switch "$TARGET_BRANCH"
 
-# Restore backed up files (overwriting anything post-checkout hook may have restored)
-if [ ${#BACKED_UP_FILES[@]} -gt 0 ]; then
-    echo -e "${BLUE}Restoring your private file edits...${NC}"
-    for f in "${BACKED_UP_FILES[@]}"; do
-        # Create directory structure if needed
-        mkdir -p "$REPO_ROOT/$(dirname "$f")"
-        # Copy back from temp, preserving your edits
-        cp -r "$TEMP_DIR/$f" "$REPO_ROOT/$f"
+# Restore untracked files from temp (these aren't handled by stash)
+if [ -n "$TEMP_DIR" ] && [ ${#UNTRACKED_FILES[@]} -gt 0 ]; then
+    echo -e "${BLUE}Restoring untracked private files...${NC}"
+    for f in "${UNTRACKED_FILES[@]}"; do
+        if [ -e "$TEMP_DIR/$f" ]; then
+            mkdir -p "$REPO_ROOT/$(dirname "$f")"
+            cp -r "$TEMP_DIR/$f" "$REPO_ROOT/$f"
+        fi
     done
-    echo -e "${GREEN}  Restored ${#BACKED_UP_FILES[@]} file(s) with your local edits${NC}"
+fi
+
+# Apply stash if we created one - let git's merge handle conflicts
+if [ "$STASH_CREATED" = true ]; then
+    echo -e "${BLUE}Applying stashed changes (git will handle any conflicts)...${NC}"
+
+    # Handle files that were tracked on source but are untracked on target
+    # post-checkout hook may have restored them, blocking stash pop
+    # We need to temporarily remove them so stash can recreate with our edits
+    for f in "${MODIFIED_TRACKED[@]}"; do
+        if [ -e "$REPO_ROOT/$f" ] && ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+            echo -e "${YELLOW}  Removing post-checkout restored $f to allow stash apply...${NC}"
+            rm -f "$REPO_ROOT/$f"
+        fi
+    done
+
+    if git stash pop; then
+        echo -e "${GREEN}Stash applied cleanly${NC}"
+    else
+        # Check for expected modify/delete conflicts (file tracked on source, untracked on target)
+        # These are expected when private files exist on private branch but not on public branch
+        CONFLICT_RESOLVED=true
+        for f in "${MODIFIED_TRACKED[@]}"; do
+            if git status --porcelain "$f" 2>/dev/null | grep -q "^DU\|^UD"; then
+                echo -e "${YELLOW}  Resolving expected modify/delete conflict for $f${NC}"
+                # Keep our stashed version, clear the merge state
+                git reset HEAD "$f" 2>/dev/null || true
+                git restore --staged "$f" 2>/dev/null || true
+            elif git status --porcelain "$f" 2>/dev/null | grep -q "^UU\|^AA"; then
+                # Real content conflict - user needs to resolve
+                echo -e "${RED}  Real conflict in $f - manual resolution required${NC}"
+                CONFLICT_RESOLVED=false
+            fi
+        done
+
+        if [ "$CONFLICT_RESOLVED" = true ]; then
+            # Drop stash since we resolved all conflicts
+            git stash drop 2>/dev/null || true
+            echo -e "${GREEN}All expected conflicts resolved - edits preserved${NC}"
+        else
+            echo -e "${YELLOW}Some conflicts require manual resolution${NC}"
+            echo -e "${YELLOW}Your stashed changes are preserved. Use 'git stash show -p' to see them.${NC}"
+        fi
+    fi
 fi
 
 echo -e "${GREEN}Switch complete!${NC}"
