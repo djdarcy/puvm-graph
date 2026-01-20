@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Version tracking (`_version`) in Zustand store for efficient algorithm sync
 - Unit test suite for GraphAlgorithmAPI (43 tests)
 - Developer documentation: `docs/graph-algorithms.md`
+- **Automatic version tracking** - Version info auto-updated on each commit
+  - Format: `MAJOR.MINOR.PATCH_BRANCH_BUILD-YYYYMMDD-COMMITHASH`
+  - `src/version.ts` exports version constants for UI display
+  - `scripts/update-version.sh` generates version info from git state
+  - Git hooks (pre-commit, post-commit) keep version in sync
 
 ### Changed
 - Renamed project from "PUVM Graph" to "BigThink MindMap"

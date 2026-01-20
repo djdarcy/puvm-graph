@@ -3,6 +3,7 @@ import GraphView from './components/graph/GraphView';
 import Toolbar from './components/ui/Toolbar';
 import PropertyPanel from './components/ui/PropertyPanel';
 import { useGraphStore } from './stores/graphStore';
+import { VERSION_DISPLAY } from './version';
 
 function App() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -71,7 +72,7 @@ function App() {
            'Click to select'}
         </span>
         <div className="flex-1" />
-        <span>BigThink MindMap v0.1.0</span>
+        <span>BigThink MindMap {VERSION_DISPLAY}</span>
       </div>
     </div>
   );
