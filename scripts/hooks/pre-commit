@@ -15,15 +15,15 @@ GITPRIVATE_FILE="$REPO_ROOT/.gitprivate"
 # Change to repository root for script execution
 cd "$REPO_ROOT" 2>/dev/null || true
 
-# PART 1: Update version.py (Two-Phase Process) - Optional
+# PART 1: Update version.ts (Two-Phase Process) - Optional
 # -----------------------------------------------
-UPDATE_SCRIPT="$REPO_ROOT/scripts/update-version.sh"
+UPDATE_SCRIPT="$REPO_ROOT/scripts/update-version.py"
 if [ -f "$UPDATE_SCRIPT" ]; then
-    UPDATE_OUTPUT=$("$UPDATE_SCRIPT" --auto 2>&1)
+    UPDATE_OUTPUT=$(python "$UPDATE_SCRIPT" --auto 2>&1)
     UPDATE_EXIT=$?
 
     if [ $UPDATE_EXIT -eq 0 ]; then
-        git add version.py 2>/dev/null || true
+        git add src/version.ts 2>/dev/null || true
         echo "Version updated and staged for commit"
     fi
 fi

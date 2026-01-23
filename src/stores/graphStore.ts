@@ -22,6 +22,9 @@ interface GraphState {
   nodes: PUVMNode[];
   edges: PUVMEdge[];
 
+  // Version tracking for GraphAlgorithmAPI sync
+  _version: number;
+
   // Actions - Canvas
   setCanvas: (canvas: PUVMCanvas) => void;
   newCanvas: (name: string) => void;
@@ -59,17 +62,19 @@ export const useGraphStore = create<GraphState>()(
       canvas: createCanvas('Untitled'),
       nodes: [],
       edges: [],
+      _version: 0,
 
       // Canvas actions
-      setCanvas: (canvas) => set({
+      setCanvas: (canvas) => set((state) => ({
         canvas,
         nodes: canvas.nodes,
-        edges: canvas.edges
-      }),
+        edges: canvas.edges,
+        _version: state._version + 1
+      })),
 
       newCanvas: (name) => {
         const canvas = createCanvas(name);
-        set({ canvas, nodes: [], edges: [] });
+        set((state) => ({ canvas, nodes: [], edges: [], _version: state._version + 1 }));
       },
 
       // Node actions
@@ -81,7 +86,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             nodes: [...state.canvas.nodes, node],
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         }));
         return node;
       },
@@ -99,7 +105,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             nodes: updateFn(state.canvas.nodes),
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         };
       }),
 
@@ -116,7 +123,8 @@ export const useGraphStore = create<GraphState>()(
             nodes: state.canvas.nodes.filter((n) => n.id !== id),
             edges: state.canvas.edges.filter(edgeFilter),
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         };
       }),
 
@@ -133,7 +141,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             nodes: updateFn(state.canvas.nodes),
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         };
       }),
 
@@ -150,7 +159,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             nodes: updateFn(state.canvas.nodes),
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         };
       }),
 
@@ -163,7 +173,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             edges: [...state.canvas.edges, edge],
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         }));
         return edge;
       },
@@ -181,7 +192,8 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             edges: updateFn(state.canvas.edges),
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         };
       }),
 
@@ -191,22 +203,23 @@ export const useGraphStore = create<GraphState>()(
           ...state.canvas,
           edges: state.canvas.edges.filter((e) => e.id !== id),
           updatedAt: Date.now()
-        }
+        },
+        _version: state._version + 1
       })),
 
       // View actions
       saveView: (name, description) => {
-        const state = get();
+        const currentState = get();
         const view: LayoutSnapshot = {
           id: crypto.randomUUID(),
           name,
           description,
-          positions: state.nodes.map((n) => ({
+          positions: currentState.nodes.map((n) => ({
             id: n.id,
             x: n.x,
             y: n.y
           })),
-          collapsedNodes: state.nodes
+          collapsedNodes: currentState.nodes
             .filter((n) => n.collapsed)
             .map((n) => n.id),
           createdAt: Date.now(),
@@ -218,15 +231,16 @@ export const useGraphStore = create<GraphState>()(
             ...state.canvas,
             views: [...state.canvas.views, view],
             updatedAt: Date.now()
-          }
+          },
+          _version: state._version + 1
         }));
 
         return view;
       },
 
       loadView: (viewId) => {
-        const state = get();
-        const view = state.canvas.views.find((v) => v.id === viewId);
+        const currentState = get();
+        const view = currentState.canvas.views.find((v) => v.id === viewId);
         if (!view) return;
 
         // Apply positions from the view
@@ -235,7 +249,7 @@ export const useGraphStore = create<GraphState>()(
         );
         const collapsedSet = new Set(view.collapsedNodes);
 
-        const updatedNodes = state.nodes.map((n) => {
+        const updatedNodes = currentState.nodes.map((n) => {
           const pos = positionMap.get(n.id);
           return {
             ...n,
@@ -245,15 +259,16 @@ export const useGraphStore = create<GraphState>()(
           };
         });
 
-        set({
+        set((state) => ({
           nodes: updatedNodes,
           canvas: {
-            ...state.canvas,
+            ...currentState.canvas,
             nodes: updatedNodes,
             activeViewId: viewId,
             updatedAt: Date.now()
-          }
-        });
+          },
+          _version: state._version + 1
+        }));
       },
 
       deleteView: (viewId) => set((state) => ({
@@ -265,7 +280,8 @@ export const useGraphStore = create<GraphState>()(
               ? undefined
               : state.canvas.activeViewId,
           updatedAt: Date.now()
-        }
+        },
+        _version: state._version + 1
       })),
 
       // Bulk operations
@@ -275,16 +291,17 @@ export const useGraphStore = create<GraphState>()(
           ...state.canvas,
           nodes: [...state.canvas.nodes, ...newNodes],
           updatedAt: Date.now()
-        }
+        },
+        _version: state._version + 1
       })),
 
       clearAll: () => {
         const canvas = createCanvas('Untitled');
-        set({ canvas, nodes: [], edges: [] });
+        set((state) => ({ canvas, nodes: [], edges: [], _version: state._version + 1 }));
       }
     }),
     {
-      name: 'puvm-graph-storage',
+      name: 'bigthink-mindmap-storage',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         canvas: state.canvas,

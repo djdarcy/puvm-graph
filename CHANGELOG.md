@@ -1,9 +1,40 @@
 # Changelog
 
-All notable changes to PUVM Graph will be documented in this file.
+All notable changes to BigThink MindMap will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- **Graph Algorithm API** ([#8](https://github.com/djdarcy/bigthink-mindmap/issues/8)) - Integrated [Graphology](https://graphology.github.io/) for efficient graph operations
+  - Traversal: `getChildren`, `getParents`, `getDescendants`, `getAncestors`, `getReachableNodes`
+  - Cycle detection: `wouldCreateCycle`, `hasCycles`, `findCycles`
+  - Connected components: `getConnectedComponents`, `getComponentContaining`, `areConnected`
+  - Topological operations: `getTopologicalOrder`, `getRootNodes`, `getLeafNodes`, `getNodeDepth`
+- `useGraphAlgorithms` React hook for accessing graph algorithms in components
+- Version tracking (`_version`) in Zustand store for efficient algorithm sync
+- Unit test suite for GraphAlgorithmAPI (43 tests)
+- Developer documentation: `docs/graph-algorithms.md`
+- **Automatic version tracking** - Version info auto-updated on each commit
+  - Format: `MAJOR.MINOR.PATCH[-PHASE]_BRANCH_BUILD-YYYYMMDD-COMMITHASH`
+  - `src/version.ts` exports version constants for UI display
+  - `scripts/update-version.py` generates version info from git state (cross-platform)
+  - Git hooks (pre-commit, post-commit) keep version in sync
+  - Supports release phases: `--phase alpha`, `--phase beta`, `--stable`
+- **Private/public test data toggle** ([#1](https://github.com/djdarcy/bigthink-mindmap/issues/1)) - Dev mode toolbar toggle
+  - Switch between public and private test datasets during development
+  - `VITE_USE_PRIVATE_DATA` env var for default setting
+  - Private data excluded from production builds
+- **git-private-merge.py** - Cross-platform script for merging branches while auto-unstaging private files
+  - Reads `.gitprivate` patterns to identify private files
+  - Auto-resolves add/add conflicts by taking source branch versions
+  - Leaves merge uncommitted for review
+
+### Changed
+- Renamed project from "PUVM Graph" to "BigThink MindMap"
+- Updated localStorage key to `bigthink-mindmap-storage`
 
 ## [0.1.0] - 2026-01-17
 

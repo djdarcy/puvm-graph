@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/*.png'],
       manifest: {
-        name: 'PUVM Graph',
-        short_name: 'PUVMGraph',
-        description: 'PUVM-structured cognitive graph visualization',
+        name: 'BigThink MindMap',
+        short_name: 'BigThink',
+        description: 'Visual thinking tool - think big first, drill down later',
         theme_color: '#1a1a2e',
         background_color: '#0f0f1a',
         display: 'standalone',

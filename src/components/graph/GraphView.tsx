@@ -283,7 +283,7 @@ export default function GraphView({
       {nodes.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="text-center text-gray-500">
-            <p className="text-lg mb-2">Your PUVM Graph is empty</p>
+            <p className="text-lg mb-2">Your graph is empty</p>
             <p className="text-sm">Double-click anywhere to create a node</p>
             <p className="text-sm mt-1">Or click "+ Add Node" in the toolbar</p>
             <p className="text-sm mt-2">Or drag and drop a .json file to import</p>
