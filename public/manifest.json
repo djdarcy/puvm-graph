@@ -1,7 +1,7 @@
 {
-  "name": "PUVM Graph",
-  "short_name": "PUVMGraph",
-  "description": "PUVM-structured cognitive graph visualization for project and life architecture planning",
+  "name": "BigThink MindMap",
+  "short_name": "BigThink",
+  "description": "Visual thinking tool for organizing ideas from the top down. Think big first, drill down later.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f0f1a",

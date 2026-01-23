@@ -221,6 +221,7 @@ export const testCanvas: PUVMCanvas = {
   nodes,
   edges,
   views: [],
+  metadata: {},
   createdAt: Date.now(),
   updatedAt: Date.now(),
 };

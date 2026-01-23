@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useGraphStore } from '@/stores/graphStore';
 import { PUVMZone, NodeType } from '@/models/types';
-import { testCanvas } from '@/data/testData';
+import { getTestData, isPrivateDataAvailable } from '@/data';
 
 export default function Toolbar() {
   const { addNode, saveView, clearAll, nodes } = useGraphStore();
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [usePrivateData, setUsePrivateData] = useState(false);
 
   const handleAddNode = (zone?: PUVMZone, type: NodeType = 'item') => {
     // Add node at center of viewport (we'll improve this later)
@@ -39,7 +40,7 @@ export default function Toolbar() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${canvas.name || 'puvm-graph'}.json`;
+    a.download = `${canvas.name || 'bigthink-mindmap'}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -84,7 +85,12 @@ export default function Toolbar() {
         return;
       }
     }
-    useGraphStore.getState().setCanvas(testCanvas);
+    const testData = getTestData(usePrivateData);
+    useGraphStore.getState().setCanvas(testData);
+  };
+
+  const handleToggleDataSource = () => {
+    setUsePrivateData(!usePrivateData);
   };
 
   return (
@@ -185,6 +191,20 @@ export default function Toolbar() {
       >
         Load Test Data
       </button>
+      {/* Private data toggle - dev mode only */}
+      {import.meta.env.DEV && isPrivateDataAvailable() && (
+        <button
+          className={`toolbar-btn text-xs ${
+            usePrivateData
+              ? 'text-purple-400 hover:text-purple-300'
+              : 'text-gray-500 hover:text-gray-400'
+          }`}
+          onClick={handleToggleDataSource}
+          title={usePrivateData ? 'Using private test data' : 'Using public test data'}
+        >
+          {usePrivateData ? '[Private]' : '[Public]'}
+        </button>
+      )}
 
       {/* Divider */}
       <div className="w-px h-6 bg-canvas-border mx-1" />
