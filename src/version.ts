@@ -10,7 +10,7 @@
 // Base version from package.json
 export const VERSION_MAJOR = 0;
 export const VERSION_MINOR = 1;
-export const VERSION_PATCH = 1;
+export const VERSION_PATCH = 2;
 
 // Optional release phase (alpha, beta, rc1, rc2, etc.)
 // Set to null for stable releases
@@ -20,7 +20,7 @@ export const VERSION_PHASE: string | null = null;
 export const VERSION_BRANCH = 'private';
 export const VERSION_BUILD = 2;
 export const VERSION_DATE = '20260123';
-export const VERSION_HASH = '70005bd';
+export const VERSION_HASH = '0ed62b5';
 
 // Computed version strings
 export const VERSION_BASE = `${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}`;
