@@ -168,6 +168,8 @@ Nodes can exist in multiple states - you choose the flow:
 - **Graph Algorithm API** - Integrated Graphology for efficient graph operations
   - Traversal, cycle detection, connected components, topological sort
   - See [docs/graph-algorithms.md](docs/graph-algorithms.md) for developer usage
+- **Private/public test data toggle** - Dev mode toolbar button to switch between public and private test datasets
+- **Automatic version tracking** - Version info auto-updated on each commit via `scripts/update-version.py`
 - Renamed project from "PUVM Graph" to "BigThink MindMap"
 
 ### v0.1.0 (Initial Release)
