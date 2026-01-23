@@ -1,6 +1,6 @@
 {
   "name": "bigthink-mindmap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visual thinking tool for organizing ideas from the top down",
   "type": "module",
   "scripts": {
@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:headed": "playwright test --headed",
     "lint": "eslint src --ext .ts,.tsx",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
   },

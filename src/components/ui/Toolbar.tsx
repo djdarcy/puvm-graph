@@ -94,12 +94,13 @@ export default function Toolbar() {
   };
 
   return (
-    <div className="toolbar">
+    <div className="toolbar" data-testid="toolbar">
       {/* Add Node */}
       <div className="relative">
         <button
           className="toolbar-btn toolbar-btn-primary"
           onClick={() => setShowAddMenu(!showAddMenu)}
+          data-testid="add-node-btn"
         >
           + Add Node
         </button>
@@ -171,7 +172,7 @@ export default function Toolbar() {
       <div className="w-px h-6 bg-canvas-border mx-1" />
 
       {/* View Management */}
-      <button className="toolbar-btn" onClick={handleSaveView}>
+      <button className="toolbar-btn" onClick={handleSaveView} data-testid="save-view-btn">
         Save View
       </button>
 
@@ -179,15 +180,16 @@ export default function Toolbar() {
       <div className="w-px h-6 bg-canvas-border mx-1" />
 
       {/* File Operations */}
-      <button className="toolbar-btn" onClick={handleExport}>
+      <button className="toolbar-btn" onClick={handleExport} data-testid="export-btn">
         Export
       </button>
-      <button className="toolbar-btn" onClick={handleImport}>
+      <button className="toolbar-btn" onClick={handleImport} data-testid="import-btn">
         Import
       </button>
       <button
         className="toolbar-btn text-yellow-400 hover:text-yellow-300"
         onClick={handleLoadTestData}
+        data-testid="load-test-data-btn"
       >
         Load Test Data
       </button>
@@ -201,6 +203,7 @@ export default function Toolbar() {
           }`}
           onClick={handleToggleDataSource}
           title={usePrivateData ? 'Using private test data' : 'Using public test data'}
+          data-testid="data-toggle-btn"
         >
           {usePrivateData ? '[Private]' : '[Public]'}
         </button>
@@ -213,6 +216,7 @@ export default function Toolbar() {
       <button
         className="toolbar-btn text-red-400 hover:text-red-300"
         onClick={handleClear}
+        data-testid="clear-btn"
       >
         Clear
       </button>

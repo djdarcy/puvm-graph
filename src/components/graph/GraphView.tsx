@@ -98,6 +98,9 @@ export default function GraphView({
     const nodeEnter = nodeSelection.enter()
       .append('g')
       .attr('class', (d) => `node node-${d.zone || 'default'}`)
+      .attr('data-testid', 'node')
+      .attr('data-node-id', (d) => d.id)
+      .attr('data-label', (d) => d.label)
       .attr('transform', (d) => `translate(${d.x}, ${d.y})`);
 
     // Node body (rounded rect)
@@ -133,6 +136,7 @@ export default function GraphView({
 
     nodeUpdate
       .attr('transform', (d) => `translate(${d.x}, ${d.y})`)
+      .attr('data-label', (d) => d.label)
       .classed('selected', (d) => d.id === selectedNodeId);
 
     nodeUpdate.select('.node-body')
@@ -220,7 +224,9 @@ export default function GraphView({
     // Enter
     const edgeEnter = edgeSelection.enter()
       .append('path')
-      .attr('class', (d) => `edge edge-${d.relation}`);
+      .attr('class', (d) => `edge edge-${d.relation}`)
+      .attr('data-testid', 'edge')
+      .attr('data-edge-id', (d) => d.id);
 
     // Update
     const edgeUpdate = edgeEnter.merge(edgeSelection);
@@ -276,8 +282,8 @@ export default function GraphView({
   }, [onCanvasClick]);
 
   return (
-    <div ref={containerRef} className="graph-container">
-      <svg ref={svgRef} className="graph-svg" />
+    <div ref={containerRef} className="graph-container" data-testid="graph-container">
+      <svg ref={svgRef} className="graph-svg" data-testid="graph-canvas" />
 
       {/* Instructions overlay (shown when empty) */}
       {nodes.length === 0 && (

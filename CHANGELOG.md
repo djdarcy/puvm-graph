@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-01-23
+
 ### Added
+- **Playwright E2E Testing** ([#2](https://github.com/djdarcy/bigthink-mindmap/issues/2)) - Automated browser testing across Chrome, Firefox, and Edge
+  - 23 tests covering smoke, interactions, and visual baselines
+  - Page Object Model with D3.js click workarounds (`{ force: true }` + JavaScript dispatchEvent)
+  - Visual baseline screenshots for regression tracking
+  - Commands: `npm run test:e2e`, `test:e2e:ui`, `test:e2e:debug`, `test:e2e:headed`
+  - Note: Double-click canvas tests skipped due to D3 event handler limitations
 - **Graph Algorithm API** ([#8](https://github.com/djdarcy/bigthink-mindmap/issues/8)) - Integrated [Graphology](https://graphology.github.io/) for efficient graph operations
   - Traversal: `getChildren`, `getParents`, `getDescendants`, `getAncestors`, `getReachableNodes`
   - Cycle detection: `wouldCreateCycle`, `hasCycles`, `findCycles`

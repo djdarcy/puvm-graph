@@ -10,6 +10,9 @@
 
 A visual thinking tool for organizing ideas from the top down. Map your projects, goals, and concepts visually - then connect them to documentation (Obsidian) and tasks (Todoist) when you're ready.
 
+![BigThink MindMap Screenshot](tests/e2e/screenshots/02-test-data-loaded.png)
+*Sample graph showing interconnected goals, projects, and concepts organized by cognitive zones (Philosophy in red, Utility in green, Value in gray, Marketing in blue).*
+
 ## Why another mindmap tool?
 
 Have you ever tried to plan a complex project or life goal, only to get lost in the details before you even see the big picture?
@@ -132,6 +135,36 @@ Nodes can exist in multiple states - you choose the flow:
 - `visualization -> todoist -> obsidian` - Task first, document later
 - `todoist -> visualization` - Import existing projects to visualize
 
+## Testing
+
+### E2E Tests with Playwright
+
+BigThink MindMap uses Playwright for cross-browser E2E testing.
+
+```bash
+# Run all tests on Chrome, Firefox, and Edge
+npm run test:e2e
+
+# Run on specific browser
+npx playwright test --project=chromium
+
+# Interactive UI mode (great for debugging)
+npm run test:e2e:ui
+
+# Debug mode with step-through
+npm run test:e2e:debug
+
+# Run with visible browser
+npm run test:e2e:headed
+```
+
+**Test Coverage:**
+- Smoke tests (app loads, toolbar, data loading)
+- Interaction tests (node selection, dragging, zoom, property panel)
+- Visual baseline screenshots for regression tracking
+
+**Note:** Due to D3.js event handling limitations with automated testing, double-click canvas tests are skipped. Node clicks work via a hybrid `{ force: true }` + JavaScript dispatchEvent approach.
+
 ## Technology Stack
 
 - **React 18** - UI framework
@@ -141,6 +174,7 @@ Nodes can exist in multiple states - you choose the flow:
 - **Zustand** - State management with localStorage persistence
 - **Vite** - Build tool with PWA plugin
 - **Tailwind CSS** - Styling
+- **Playwright** - E2E testing across Chrome, Firefox, Edge
 
 ## Roadmap
 
@@ -163,8 +197,13 @@ Nodes can exist in multiple states - you choose the flow:
 
 ## What's New
 
-### Unreleased
+### v0.2.0 (Latest)
 
+- **Playwright E2E Testing** - Cross-browser automated testing
+  - 23 tests across Chrome, Firefox, and Edge
+  - Visual baseline screenshots for regression tracking
+  - D3.js click workarounds for reliable SVG interaction
+  - See [docs/e2e-testing.md](docs/e2e-testing.md) for developer guide
 - **Graph Algorithm API** - Integrated Graphology for efficient graph operations
   - Traversal, cycle detection, connected components, topological sort
   - See [docs/graph-algorithms.md](docs/graph-algorithms.md) for developer usage

@@ -110,7 +110,7 @@ export default function PropertyPanel({
   };
 
   return (
-    <div className="panel right-4 top-16 bottom-12 w-80 flex flex-col">
+    <div className="panel right-4 top-16 bottom-12 w-80 flex flex-col" data-testid="property-panel">
       {/* Header */}
       <div className="flex items-center justify-between p-3 border-b border-canvas-border">
         <h3 className="font-semibold">
@@ -119,6 +119,7 @@ export default function PropertyPanel({
         <button
           className="text-gray-400 hover:text-white"
           onClick={onClose}
+          data-testid="close-panel-btn"
         >
           ✕
         </button>
@@ -137,6 +138,7 @@ export default function PropertyPanel({
                 onChange={(e) => setLabel(e.target.value)}
                 onBlur={() => handleSaveNode()}
                 className="w-full px-3 py-2 bg-canvas-bg border border-canvas-border rounded-md focus:border-blue-500 focus:outline-none"
+                data-testid="node-label-input"
               />
             </div>
 
@@ -151,6 +153,7 @@ export default function PropertyPanel({
                   handleSaveNode({ type: newType });
                 }}
                 className="w-full px-3 py-2 bg-canvas-bg border border-canvas-border rounded-md focus:border-blue-500 focus:outline-none"
+                data-testid="node-type-select"
               >
                 {TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -171,6 +174,7 @@ export default function PropertyPanel({
                   handleSaveNode({ zone: newZone || undefined });
                 }}
                 className="w-full px-3 py-2 bg-canvas-bg border border-canvas-border rounded-md focus:border-blue-500 focus:outline-none"
+                data-testid="node-zone-select"
               >
                 {ZONE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
