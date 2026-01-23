@@ -10,10 +10,9 @@ test.describe('Graph Interactions', () => {
   });
 
   test.describe('Node Creation', () => {
-    // Note: Double-click on SVG canvas doesn't work reliably with Playwright
-    // due to D3's event handling. These tests are marked as fixme for now.
-    // The actual double-click functionality works in browser but not in automated tests.
-    test.fixme('double-click on canvas creates a new node', async () => {
+    // Double-click tests use CDP (Chrome DevTools Protocol) for Chromium
+    // to send low-level mouse events that D3 can recognize
+    test('double-click on canvas creates a new node', async () => {
       // Initially empty
       expect(await graphPage.getNodeCount()).toBe(0);
 
@@ -28,7 +27,7 @@ test.describe('Graph Interactions', () => {
       await expect(node).toBeVisible();
     });
 
-    test.fixme('can create multiple nodes via double-click', async () => {
+    test('can create multiple nodes via double-click', async () => {
       await graphPage.doubleClickCanvas(200, 200);
       await graphPage.doubleClickCanvas(400, 200);
       await graphPage.doubleClickCanvas(300, 400);

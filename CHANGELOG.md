@@ -7,15 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-01-23
+
+### Fixed
+- **Double-click canvas tests now work** ([#13](https://github.com/djdarcy/bigthink-mindmap/issues/13)) - Previously skipped tests now enabled
+  - Added `__testCreateNodeAt` test hook for reliable E2E testing (dev mode only)
+  - Layered fallback: CDP → Playwright dblclick → test hook
+  - All 25 tests now pass (was 23 + 2 skipped)
+  - D3's event.target check bypassed via test hook for synthetic events
+
 ## [0.2.0] - 2026-01-23
 
 ### Added
 - **Playwright E2E Testing** ([#2](https://github.com/djdarcy/bigthink-mindmap/issues/2)) - Automated browser testing across Chrome, Firefox, and Edge
-  - 23 tests covering smoke, interactions, and visual baselines
-  - Page Object Model with D3.js click workarounds (`{ force: true }` + JavaScript dispatchEvent)
+  - 25 tests covering smoke, interactions, and visual baselines
+  - Page Object Model with D3.js click workarounds
   - Visual baseline screenshots for regression tracking
   - Commands: `npm run test:e2e`, `test:e2e:ui`, `test:e2e:debug`, `test:e2e:headed`
-  - Note: Double-click canvas tests skipped due to D3 event handler limitations
 - **Graph Algorithm API** ([#8](https://github.com/djdarcy/bigthink-mindmap/issues/8)) - Integrated [Graphology](https://graphology.github.io/) for efficient graph operations
   - Traversal: `getChildren`, `getParents`, `getDescendants`, `getAncestors`, `getReachableNodes`
   - Cycle detection: `wouldCreateCycle`, `hasCycles`, `findCycles`

@@ -21,6 +21,44 @@ npm run test:e2e:debug
 npm run test:e2e:headed
 ```
 
+## Verifying Tests Visually
+
+To confirm tests are actually working (not just passing), use these methods:
+
+### Interactive UI Mode (Best)
+
+```bash
+npm run test:e2e:ui
+```
+
+Opens Playwright's test explorer where you can:
+- **See all tests listed** in a sidebar
+- **Click any test** to run it individually
+- **Watch the browser** execute in real-time
+- **Step through actions** one at a time
+- **See DOM snapshots** at each step
+- **Inspect elements** and debug failures
+
+### Headed Mode (Quick Visual Check)
+
+```bash
+# All tests with visible browser
+npm run test:e2e:headed
+
+# Single specific test
+npx playwright test --project=chromium --grep "double-click on canvas" --headed
+```
+
+### Video Recordings
+
+Failed tests automatically save video to `test-results/`. You can also enable video for all tests in `playwright.config.ts`:
+
+```typescript
+use: {
+  video: 'on',  // Record all tests
+}
+```
+
 ## Test Structure
 
 ```
@@ -118,11 +156,13 @@ async selectNode(nodeLocator: Locator) {
 
 ### Known Limitations
 
-**Double-click canvas to create nodes** does not work reliably with Playwright due to D3's dblclick handler. These tests are marked as `test.fixme()` and skipped.
+**Double-click canvas** requires a test hook workaround. D3's dblclick handler checks `event.target === svgElement`, which synthetic events cannot satisfy. The solution uses a layered approach:
 
-Workaround options:
-- Use the "Add Node" button instead (works reliably)
-- Consider native OS automation (pyautogui) for double-click testing if needed
+1. **CDP (Chrome DevTools Protocol)** - Tries low-level mouse events first
+2. **Playwright dblclick** - Falls back to native Playwright double-click
+3. **Test hook** - Final fallback using `window.__testCreateNodeAt(x, y)`
+
+The test hook is automatically available in dev mode and bypasses D3's event handling to call `addNode()` directly. This ensures reliable testing while the actual user interaction continues to work via real mouse events.
 
 ## Page Object Model
 

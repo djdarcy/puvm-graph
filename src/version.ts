@@ -10,7 +10,7 @@
 // Base version from package.json
 export const VERSION_MAJOR = 0;
 export const VERSION_MINOR = 2;
-export const VERSION_PATCH = 0;
+export const VERSION_PATCH = 1;
 
 // Optional release phase (alpha, beta, rc1, rc2, etc.)
 // Set to null for stable releases

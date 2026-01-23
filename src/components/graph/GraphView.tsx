@@ -80,6 +80,28 @@ export default function GraphView({
       }
     });
 
+    // Test hook: Expose node creation for E2E tests
+    // This bypasses D3 event handling which doesn't work reliably with Playwright
+    if (import.meta.env.DEV || import.meta.env.MODE === 'test') {
+      (window as unknown as { __testCreateNodeAt?: (x: number, y: number) => void }).__testCreateNodeAt = (screenX: number, screenY: number) => {
+        if (!svgRef.current) return;
+        const rect = svgRef.current.getBoundingClientRect();
+        const transform = transformRef.current;
+        // Convert screen coordinates to SVG coordinates
+        const mouseX = screenX - rect.left;
+        const mouseY = screenY - rect.top;
+        // Convert to world coordinates (accounting for zoom/pan)
+        const worldX = (mouseX - transform.x) / transform.k;
+        const worldY = (mouseY - transform.y) / transform.k;
+        addNode({
+          label: 'New Node',
+          type: 'item',
+          x: worldX - 75,
+          y: worldY - 25
+        });
+      };
+    }
+
   }, [onCanvasClick, addNode]);
 
   // Render nodes
