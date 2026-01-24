@@ -49,6 +49,7 @@ interface GraphState {
   // Actions - Bulk operations
   importNodes: (nodes: PUVMNode[]) => void;
   clearAll: () => void;
+  batchUpdatePositions: (updates: Array<{ id: string; x: number; y: number }>) => void;
 }
 
 // =============================================================================
@@ -298,7 +299,30 @@ export const useGraphStore = create<GraphState>()(
       clearAll: () => {
         const canvas = createCanvas('Untitled');
         set((state) => ({ canvas, nodes: [], edges: [], _version: state._version + 1 }));
-      }
+      },
+
+      batchUpdatePositions: (updates) => set((state) => {
+        // Create a map for O(1) lookup
+        const updateMap = new Map(updates.map((u) => [u.id, { x: u.x, y: u.y }]));
+
+        const updateFn = (nodes: PUVMNode[]) =>
+          nodes.map((n) => {
+            const pos = updateMap.get(n.id);
+            return pos
+              ? { ...n, x: pos.x, y: pos.y, updatedAt: Date.now() }
+              : n;
+          });
+
+        return {
+          nodes: updateFn(state.nodes),
+          canvas: {
+            ...state.canvas,
+            nodes: updateFn(state.canvas.nodes),
+            updatedAt: Date.now()
+          },
+          _version: state._version + 1
+        };
+      })
     }),
     {
       name: 'bigthink-mindmap-storage',

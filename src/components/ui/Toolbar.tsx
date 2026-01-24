@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { useGraphStore } from '@/stores/graphStore';
 import { PUVMZone, NodeType } from '@/models/types';
 import { getTestData, isPrivateDataAvailable } from '@/data';
+import {
+  applySpacing,
+  hasOverlaps,
+  SPACING_CONSTANTS,
+} from '@/services/spacingService';
 
 export default function Toolbar() {
-  const { addNode, saveView, clearAll, nodes } = useGraphStore();
+  const { addNode, saveView, clearAll, nodes, batchUpdatePositions } = useGraphStore();
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [showExpandMenu, setShowExpandMenu] = useState(false);
   const [usePrivateData, setUsePrivateData] = useState(false);
 
   const handleAddNode = (zone?: PUVMZone, type: NodeType = 'item') => {
@@ -93,6 +99,29 @@ export default function Toolbar() {
     setUsePrivateData(!usePrivateData);
   };
 
+  const handleFixOverlaps = () => {
+    if (nodes.length < 2) return;
+
+    if (!hasOverlaps(nodes)) {
+      // No overlaps to fix
+      return;
+    }
+
+    const result = applySpacing(nodes, 'auto');
+    batchUpdatePositions(result.positions);
+    setShowExpandMenu(false);
+  };
+
+  const handleExpand = (factor: number) => {
+    if (nodes.length < 2) return;
+
+    const result = applySpacing(nodes, factor);
+    batchUpdatePositions(result.positions);
+    setShowExpandMenu(false);
+  };
+
+  const graphHasOverlaps = nodes.length >= 2 && hasOverlaps(nodes);
+
   return (
     <div className="toolbar" data-testid="toolbar">
       {/* Add Node */}
@@ -179,6 +208,52 @@ export default function Toolbar() {
       {/* Divider */}
       <div className="w-px h-6 bg-canvas-border mx-1" />
 
+      {/* Spacing Controls */}
+      <button
+        className={`toolbar-btn ${
+          graphHasOverlaps
+            ? 'text-orange-400 hover:text-orange-300'
+            : 'text-green-400 hover:text-green-300'
+        }`}
+        onClick={handleFixOverlaps}
+        disabled={nodes.length < 2}
+        title={graphHasOverlaps ? 'Auto-fix all overlapping nodes' : 'No overlaps detected'}
+        data-testid="fix-overlaps-btn"
+      >
+        {graphHasOverlaps ? 'Fix Overlaps' : 'No Overlaps'}
+      </button>
+
+      <div className="relative">
+        <button
+          className="toolbar-btn"
+          onClick={() => setShowExpandMenu(!showExpandMenu)}
+          disabled={nodes.length < 2}
+          title="Manually expand node spacing"
+          data-testid="expand-menu-btn"
+        >
+          Expand ▼
+        </button>
+
+        {showExpandMenu && (
+          <div className="absolute top-full left-0 mt-1 bg-canvas-surface border border-canvas-border rounded-lg shadow-lg py-1 min-w-[120px] z-50">
+            <div className="px-3 py-1 text-xs text-gray-500 uppercase">Factor</div>
+            {SPACING_CONSTANTS.EXPAND_FACTORS.map((factor) => (
+              <button
+                key={factor}
+                className="w-full px-3 py-2 text-left hover:bg-gray-700"
+                onClick={() => handleExpand(factor)}
+                data-testid={`expand-${factor}x-btn`}
+              >
+                {factor}x
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Divider */}
+      <div className="w-px h-6 bg-canvas-border mx-1" />
+
       {/* File Operations */}
       <button className="toolbar-btn" onClick={handleExport} data-testid="export-btn">
         Export
@@ -221,11 +296,14 @@ export default function Toolbar() {
         Clear
       </button>
 
-      {/* Click outside to close menu */}
-      {showAddMenu && (
+      {/* Click outside to close menus */}
+      {(showAddMenu || showExpandMenu) && (
         <div
           className="fixed inset-0 z-40"
-          onClick={() => setShowAddMenu(false)}
+          onClick={() => {
+            setShowAddMenu(false);
+            setShowExpandMenu(false);
+          }}
         />
       )}
     </div>

@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-01-23
+
+### Added
+- **Node Spacing Tool** ([#5](https://github.com/djdarcy/bigthink-mindmap/issues/5)) - Auto-fix overlapping nodes
+  - "Fix Overlaps" button - auto-calculates minimum expansion factor to resolve all overlaps
+  - "Expand" dropdown - manual expansion with 1.25x, 1.5x, 2x factors
+  - Centroid expansion algorithm maintains relative positions
+  - Validates via Gemini 2.5 Pro consultation (see `private/claude/*node-spacing*`)
+- `spacingService.ts` - Core spacing algorithm with:
+  - `calculateCentroid()` - center of mass calculation
+  - `hasOverlaps()` / `nodesOverlap()` - O(n²) collision detection
+  - `expandNodes()` - centroid-based proportional expansion
+  - `findMinimumFactor()` - binary search for optimal expansion factor
+  - `applySpacing()` - convenience function combining above
+- `batchUpdatePositions()` store action for efficient bulk position updates
+- Playwright E2E tests for spacing functionality (`node-spacing.spec.ts`)
+
+### Fixed
+- Test data node overlaps - complete zone layout redesign with proper spacing
+  - All nodes now have 15-20px gaps to account for stroke width in rendered bounds
+  - Philosophy zone: moved to y=300-900, proper vertical cascade
+  - Utility zone: moved to y=-140 to 110, three clear clusters (tools, automation, infra)
+  - Marketing zone: moved to y=300-700, separated from utility
+  - Personal zone: moved to y=-330 to -190, above main canvas area
+  - Value zone: centered at y=300-520, hub position maintained
+
 ## [0.2.1] - 2026-01-23
 
 ### Fixed
