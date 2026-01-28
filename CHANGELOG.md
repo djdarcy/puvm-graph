@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **ROADMAP.md** - High-level vision document with development phases
+  - Links to Wiki, milestones, and project board
+  - EVEN/ODD versioning explained (EVEN=features, ODD=hotfixes)
+- **GitHub Wiki** - Detailed planning documentation
+  - Roadmap-Overview with Mermaid dependency graphs
+  - Links to milestones and project board
+- **Debug utilities** - `tests/one-offs/` for development debugging
+
+### Changed
+- **README.md** - Added link to ROADMAP.md, updated roadmap section with version numbers
+- **Node Spacing Algorithm** - Replaced centroid expansion with force-based spacing
+  - D3-force collision simulation pushes overlapping nodes apart with minimal displacement
+  - Records pairwise distances before separation, recovers proportions afterward
+  - Preserves user's spatial intent - relative positions maintained
+  - Three-phase algorithm: RECORD → FORCE → RECOVER with validation loop
+  - Fixes "massive gaps" issue from pure centroid expansion approach
+
 ## [0.2.2] - 2026-01-23
 
 ### Added

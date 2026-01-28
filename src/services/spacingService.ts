@@ -1,17 +1,18 @@
 /**
  * Spacing Service - Node Spacing Algorithm
  *
- * Provides algorithms to spread out overlapping nodes while maintaining
- * their relative positions. Uses centroid expansion - scaling node positions
- * outward from their center of mass.
+ * Two-phase algorithm for resolving overlapping nodes:
+ * 1. FORCE PHASE: Use physics simulation to push overlapping nodes apart
+ * 2. RECOVERY PHASE: Scale positions to preserve original relative distances
  *
  * Key features:
- * - Preserves relative positions (if A is left of B, stays left after spacing)
- * - Maintains PUVM zone quadrant positioning
- * - Auto-calculates minimum factor needed to eliminate overlaps
- * - O(n) expansion, O(n²) overlap detection (acceptable for 500+ nodes)
+ * - Minimal movement: only overlapping nodes are displaced significantly
+ * - Preserves user intent: relative spatial relationships maintained
+ * - Works with imported data: handles arbitrary initial positions
+ * - O(n²) complexity for distance recording (acceptable for 500+ nodes)
  */
 
+import * as d3 from 'd3';
 import type { PUVMNode } from '@/models/types';
 
 // =============================================================================
@@ -281,6 +282,286 @@ export function applySpacing(
   mode: 'auto' | number = 'auto',
   minGap: number = SPACING_CONSTANTS.MIN_GAP
 ): SpacingResult {
-  const factor = mode === 'auto' ? findMinimumFactor(nodes, minGap) : mode;
-  return expandNodes(nodes, factor);
+  // Use force-based spacing for 'auto' mode
+  if (mode === 'auto') {
+    return forceBasedSpacing(nodes, minGap);
+  }
+  // Use centroid expansion for manual factor
+  return expandNodes(nodes, mode);
+}
+
+// =============================================================================
+// Force-Based Spacing Algorithm
+// =============================================================================
+
+interface SimNode {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  // D3 force simulation adds these
+  vx?: number;
+  vy?: number;
+  fx?: number | null;
+  fy?: number | null;
+}
+
+/**
+ * Record pairwise distances between all node centers.
+ * Returns a map of "id1|id2" -> distance for all pairs where id1 < id2.
+ */
+function recordPairwiseDistances(nodes: PUVMNode[]): Map<string, number> {
+  const distances = new Map<string, number>();
+
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
+      const b = nodes[j];
+
+      // Calculate center-to-center distance
+      const ax = a.x + a.width / 2;
+      const ay = a.y + a.height / 2;
+      const bx = b.x + b.width / 2;
+      const by = b.y + b.height / 2;
+
+      const distance = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2);
+      const key = `${a.id}|${b.id}`;
+      distances.set(key, distance);
+    }
+  }
+
+  return distances;
+}
+
+/**
+ * Calculate the average ratio of new distances to original distances.
+ * This tells us how much the layout has expanded.
+ */
+function calculateExpansionRatio(
+  originalDistances: Map<string, number>,
+  nodes: PUVMNode[]
+): number {
+  let totalRatio = 0;
+  let count = 0;
+
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
+      const b = nodes[j];
+      const key = `${a.id}|${b.id}`;
+
+      const originalDistance = originalDistances.get(key);
+      if (originalDistance === undefined || originalDistance < 1) continue; // Skip very close pairs
+
+      // Calculate new distance
+      const ax = a.x + a.width / 2;
+      const ay = a.y + a.height / 2;
+      const bx = b.x + b.width / 2;
+      const by = b.y + b.height / 2;
+      const newDistance = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2);
+
+      totalRatio += newDistance / originalDistance;
+      count++;
+    }
+  }
+
+  return count > 0 ? totalRatio / count : 1.0;
+}
+
+/**
+ * Scale all nodes toward/away from centroid by a factor.
+ * Factor < 1 compresses, factor > 1 expands.
+ */
+function scaleFromCentroid(
+  nodes: SimNode[],
+  factor: number,
+  centroid: Point
+): void {
+  for (const node of nodes) {
+    const centerX = node.x + node.width / 2;
+    const centerY = node.y + node.height / 2;
+
+    const newCenterX = centroid.x + (centerX - centroid.x) * factor;
+    const newCenterY = centroid.y + (centerY - centroid.y) * factor;
+
+    node.x = newCenterX - node.width / 2;
+    node.y = newCenterY - node.height / 2;
+  }
+}
+
+/**
+ * Check if simulation nodes overlap (using SimNode interface).
+ */
+function simNodesOverlap(
+  a: SimNode,
+  b: SimNode,
+  minGap: number
+): boolean {
+  if (a.x + a.width + minGap <= b.x || b.x + b.width + minGap <= a.x) {
+    return false;
+  }
+  if (a.y + a.height + minGap <= b.y || b.y + b.height + minGap <= a.y) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Check if any simulation nodes overlap.
+ */
+function hasSimOverlaps(nodes: SimNode[], minGap: number): boolean {
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (simNodesOverlap(nodes[i], nodes[j], minGap)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Force-based spacing algorithm with relative position recovery.
+ *
+ * Algorithm:
+ * 1. RECORD: Store all pairwise distances between node centers
+ * 2. FORCE: Run D3-force collision simulation to push overlapping nodes apart
+ * 3. RECOVER: Scale positions to restore original distance ratios
+ * 4. VALIDATE: Ensure no overlaps remain; if they do, expand slightly
+ *
+ * This approach ensures:
+ * - Minimal movement: only overlapping nodes move significantly
+ * - Preserved relationships: original spatial proportions are recovered
+ * - No massive gaps: scaling compresses the expanded layout back
+ */
+export function forceBasedSpacing(
+  nodes: PUVMNode[],
+  minGap: number = SPACING_CONSTANTS.MIN_GAP
+): SpacingResult {
+  // Handle edge cases
+  if (nodes.length < 2) {
+    return {
+      positions: nodes.map((n) => ({ id: n.id, x: n.x, y: n.y })),
+      centroid: calculateCentroid(nodes),
+      factor: 1.0,
+      hadOverlaps: false,
+      hasOverlapsAfter: false,
+    };
+  }
+
+  const hadOverlaps = hasOverlaps(nodes, minGap);
+  if (!hadOverlaps) {
+    return {
+      positions: nodes.map((n) => ({ id: n.id, x: n.x, y: n.y })),
+      centroid: calculateCentroid(nodes),
+      factor: 1.0,
+      hadOverlaps: false,
+      hasOverlapsAfter: false,
+    };
+  }
+
+  // =========================================================================
+  // PHASE 1: RECORD original pairwise distances
+  // =========================================================================
+  const originalDistances = recordPairwiseDistances(nodes);
+  const originalCentroid = calculateCentroid(nodes);
+
+  // =========================================================================
+  // PHASE 2: FORCE simulation to separate overlapping nodes
+  // =========================================================================
+
+  // Create simulation nodes (copies we can mutate)
+  const simNodes: SimNode[] = nodes.map((n) => ({
+    id: n.id,
+    x: n.x,
+    y: n.y,
+    width: n.width,
+    height: n.height,
+  }));
+
+  // Calculate collision radius for each node (half of diagonal + gap)
+  const getRadius = (d: SimNode) => {
+    const diagonal = Math.sqrt(d.width ** 2 + d.height ** 2);
+    return diagonal / 2 + minGap / 2;
+  };
+
+  // Create force simulation with collision detection
+  const simulation = d3.forceSimulation(simNodes)
+    .force('collide', d3.forceCollide<SimNode>()
+      .radius(getRadius)
+      .strength(0.8)
+      .iterations(4)
+    )
+    // Add gentle centering force to prevent drift
+    .force('center', d3.forceCenter(originalCentroid.x, originalCentroid.y).strength(0.02))
+    .alpha(1)
+    .alphaDecay(0.05)
+    .velocityDecay(0.4)
+    .stop();
+
+  // Run simulation ticks until converged or max iterations
+  const maxTicks = 150;
+  for (let i = 0; i < maxTicks; i++) {
+    simulation.tick();
+    // Stop early if simulation has settled
+    if (simulation.alpha() < 0.01) break;
+  }
+
+  // =========================================================================
+  // PHASE 3: RECOVER original distance proportions
+  // =========================================================================
+
+  // Calculate how much the layout expanded
+  const expansionRatio = calculateExpansionRatio(
+    originalDistances,
+    simNodes as unknown as PUVMNode[]
+  );
+
+  // If expansion occurred, compress back toward original proportions
+  if (expansionRatio > 1.05) {
+    // Calculate new centroid after force simulation
+    const newCentroid = {
+      x: simNodes.reduce((sum, n) => sum + n.x + n.width / 2, 0) / simNodes.length,
+      y: simNodes.reduce((sum, n) => sum + n.y + n.height / 2, 0) / simNodes.length,
+    };
+
+    // Compress by inverse of expansion (but not below 0.5 to avoid re-overlapping)
+    const compressionFactor = Math.max(1 / expansionRatio, 0.6);
+    scaleFromCentroid(simNodes, compressionFactor, newCentroid);
+  }
+
+  // =========================================================================
+  // PHASE 4: VALIDATE - ensure no overlaps remain
+  // =========================================================================
+
+  let validationIterations = 0;
+  const maxValidationIterations = 10;
+
+  while (hasSimOverlaps(simNodes, minGap) && validationIterations < maxValidationIterations) {
+    // Expand slightly to resolve any remaining overlaps
+    const currentCentroid = {
+      x: simNodes.reduce((sum, n) => sum + n.x + n.width / 2, 0) / simNodes.length,
+      y: simNodes.reduce((sum, n) => sum + n.y + n.height / 2, 0) / simNodes.length,
+    };
+    scaleFromCentroid(simNodes, 1.08, currentCentroid);
+    validationIterations++;
+  }
+
+  // =========================================================================
+  // RETURN results
+  // =========================================================================
+
+  const finalCentroid = {
+    x: simNodes.reduce((sum, n) => sum + n.x + n.width / 2, 0) / simNodes.length,
+    y: simNodes.reduce((sum, n) => sum + n.y + n.height / 2, 0) / simNodes.length,
+  };
+
+  return {
+    positions: simNodes.map((n) => ({ id: n.id, x: n.x, y: n.y })),
+    centroid: finalCentroid,
+    factor: expansionRatio,
+    hadOverlaps,
+    hasOverlapsAfter: hasSimOverlaps(simNodes, minGap),
+  };
 }

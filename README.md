@@ -178,6 +178,9 @@ npm run test:e2e:headed
 
 ## Roadmap
 
+See **[ROADMAP.md](ROADMAP.md)** for detailed development phases and vision.
+
+**Quick Status:**
 - [x] Basic graph rendering with D3.js
 - [x] Zoom and pan navigation
 - [x] Node CRUD operations
@@ -187,13 +190,14 @@ npm run test:e2e:headed
 - [x] Double-click to create nodes
 - [x] Export/Import JSON
 - [x] Test data loader
-- [ ] Edge creation UI
-- [ ] Minimap
-- [ ] Zone boundaries visualization
-- [ ] Auto-layout with zone awareness
+- [ ] **Node spacing fixes** (v0.2.x - in progress)
+- [ ] Edge creation UI (v0.6.x)
+- [ ] Undo/Redo (v0.8.x)
+- [ ] Fog of War view mode (v0.24.x)
 - [ ] Obsidian vault integration
 - [ ] Todoist integration
-- [ ] Todoist import
+
+Track progress: [Milestones](https://github.com/djdarcy/bigthink-mindmap/milestones) | [Project Board](https://github.com/users/djdarcy/projects/12)
 
 ## What's New
 

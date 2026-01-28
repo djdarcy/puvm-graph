@@ -54,90 +54,86 @@ const edge = (
 // =============================================================================
 
 const nodes: PUVMNode[] = [
-  // === VALUE (Center) - y: 350-500, x: 400-650 ===
-  node('value-main-goal', 'Main Goal', 450, 380, 'value', 'project', 120, 60),
-  node('value-milestone', 'Key Milestone', 450, 480, 'value', 'project', 120, 40),
-  node('value-north-star', 'North Star', 450, 300, 'value', 'item', 100, 40),
+  // === VALUE (Center) ===
+  node('value-main-goal', 'Main Goal', 500, 300, 'value', 'project', 120, 60),
+  node('value-milestone', 'Key Milestone', 500, 400, 'value', 'project', 120, 40),
+  node('value-north-star', 'North Star', 500, 220, 'value', 'item', 100, 40),
 
-  // === PHILOSOPHY (Left - Red) - x: 0-350, y: 280-900 ===
-  // Note: 15px vertical gap between nodes to account for 2px stroke width
-  node('phil-root', 'Philosophy', 100, 380, 'philosophy', 'concept-zone', 100, 40),
-  node('phil-framework-1', 'Framework A', 80, 465, 'philosophy'),
-  node('phil-framework-2', 'Framework B', 80, 530, 'philosophy'),
-  node('phil-theory', 'Core Theory', 150, 595, 'philosophy'),
-  node('phil-principles', 'Guiding Principles', 200, 660, 'philosophy', 'item', 160, 40),
-  node('phil-research', 'Research Notes', 80, 715, 'philosophy'),
-  node('phil-proofs', 'Mathematical Proofs', 200, 780, 'philosophy', 'item', 160, 40),
-  node('phil-paper-1', 'Paper Draft 1', 200, 835, 'philosophy', 'item'),
-  node('phil-paper-2', 'Paper Draft 2', 80, 900, 'philosophy', 'item', 140, 40),
-  node('phil-book-idea', 'Book Concept', 80, 300, 'philosophy', 'item', 140, 40),
-  node('phil-thesis', 'Main Thesis', 240, 300, 'philosophy', 'item', 140, 40),
+  // === PHILOSOPHY (Left - Red) ===
+  node('phil-root', 'Philosophy', 100, 300, 'philosophy', 'concept-zone', 100, 40),
+  node('phil-framework-1', 'Framework A', 80, 380, 'philosophy'),
+  node('phil-framework-2', 'Framework B', 80, 440, 'philosophy'),
+  node('phil-theory', 'Core Theory', 150, 500, 'philosophy'),
+  node('phil-principles', 'Guiding Principles', 200, 560, 'philosophy', 'item', 160, 40),
+  node('phil-research', 'Research Notes', 80, 620, 'philosophy'),
+  node('phil-proofs', 'Mathematical Proofs', 200, 680, 'philosophy', 'item', 160, 40),
+  node('phil-paper-1', 'Paper Draft 1', 380, 680, 'philosophy', 'item'),
+  node('phil-paper-2', 'Paper Draft 2', 80, 740, 'philosophy', 'item', 140, 40),
+  node('phil-book-idea', 'Book Concept', 200, 200, 'philosophy', 'item', 140, 40),
+  node('phil-thesis', 'Main Thesis', 200, 260, 'philosophy', 'item', 140, 40),
 
-  // === UTILITY (Top - Green) - y: -200 to 200, spread across x ===
-  // Note: 20px gaps to account for stroke width in rendered bounds
-  node('util-root', 'Utility', 500, -140, 'utility', 'concept-zone', 80, 40),
+  // === UTILITY (Top - Green) ===
+  node('util-root', 'Utility', 500, 50, 'utility', 'concept-zone', 80, 40),
 
-  // Tools cluster (left of center)
-  node('util-tools', 'Dev Tools', 280, -80, 'utility'),
-  node('util-tool-1', 'Tool Alpha', 200, -10, 'utility', 'item'),
-  node('util-tool-2', 'Tool Beta', 380, -10, 'utility', 'item'),
-  node('util-tool-3', 'Tool Gamma', 560, -10, 'utility', 'item'),
-  node('util-lib-1', 'Library One', 290, 60, 'utility', 'item'),
-  node('util-lib-2', 'Library Two', 470, 60, 'utility', 'item'),
+  // Tools cluster
+  node('util-tools', 'Dev Tools', 300, 100, 'utility'),
+  node('util-tool-1', 'Tool Alpha', 200, 160, 'utility', 'item'),
+  node('util-tool-2', 'Tool Beta', 300, 160, 'utility', 'item'),
+  node('util-tool-3', 'Tool Gamma', 400, 160, 'utility', 'item'),
+  node('util-lib-1', 'Library One', 350, 220, 'utility', 'item'),
+  node('util-lib-2', 'Library Two', 450, 220, 'utility', 'item'),
 
-  // Automation cluster (center-right)
-  node('util-auto', 'Automation', 820, -80, 'utility'),
-  node('util-scripts', 'Scripts', 740, -10, 'utility', 'item'),
-  node('util-workflows', 'Workflows', 920, -10, 'utility', 'item'),
+  // Infrastructure cluster
+  node('util-infra', 'Infrastructure', 700, 100, 'utility'),
+  node('util-server', 'Server Setup', 620, 160, 'utility', 'item'),
+  node('util-deploy', 'Deployment', 720, 160, 'utility', 'item'),
+  node('util-ci', 'CI/CD Pipeline', 820, 160, 'utility', 'item'),
+  node('util-monitoring', 'Monitoring', 720, 220, 'utility', 'item'),
+  node('util-backup', 'Backup System', 620, 220, 'utility', 'item'),
 
-  // Infrastructure cluster (right)
-  node('util-infra', 'Infrastructure', 1200, -80, 'utility'),
-  node('util-server', 'Server Setup', 1100, -10, 'utility', 'item'),
-  node('util-deploy', 'Deployment', 1280, -10, 'utility', 'item'),
-  node('util-ci', 'CI/CD Pipeline', 1460, -10, 'utility', 'item'),
-  node('util-monitoring', 'Monitoring', 1190, 60, 'utility', 'item'),
-  node('util-backup', 'Backup System', 1370, 60, 'utility', 'item'),
+  // Automation cluster
+  node('util-auto', 'Automation', 500, 100, 'utility'),
+  node('util-scripts', 'Scripts', 500, 160, 'utility', 'item'),
+  node('util-workflows', 'Workflows', 580, 160, 'utility', 'item'),
 
-  // === MARKETING (Right - Blue) - x: 700-1300, y: 280-700 ===
-  // Note: 20px gaps to account for stroke width in rendered bounds
-  node('mkt-root', 'Marketing', 900, 440, 'marketing', 'concept-zone', 100, 40),
+  // === MARKETING (Right - Blue) ===
+  node('mkt-root', 'Marketing', 900, 300, 'marketing', 'concept-zone', 100, 40),
 
   // Content cluster
-  node('mkt-content', 'Content', 850, 510, 'marketing'),
-  node('mkt-blog', 'Blog Posts', 780, 580, 'marketing', 'item'),
-  node('mkt-videos', 'Video Series', 960, 580, 'marketing', 'item'),
-  node('mkt-podcast', 'Podcast', 1140, 580, 'marketing', 'item'),
+  node('mkt-content', 'Content', 850, 380, 'marketing'),
+  node('mkt-blog', 'Blog Posts', 780, 440, 'marketing', 'item'),
+  node('mkt-videos', 'Video Series', 880, 440, 'marketing', 'item'),
+  node('mkt-podcast', 'Podcast', 980, 440, 'marketing', 'item'),
 
   // Social cluster
-  node('mkt-social', 'Social Media', 1040, 510, 'marketing'),
-  node('mkt-twitter', 'Twitter/X', 960, 650, 'marketing', 'item'),
-  node('mkt-linkedin', 'LinkedIn', 1140, 650, 'marketing', 'item'),
+  node('mkt-social', 'Social Media', 950, 380, 'marketing'),
+  node('mkt-twitter', 'Twitter/X', 920, 500, 'marketing', 'item'),
+  node('mkt-linkedin', 'LinkedIn', 1020, 500, 'marketing', 'item'),
 
-  // Products cluster (higher, separate from Utility)
-  node('mkt-products', 'Products', 960, 300, 'marketing'),
-  node('mkt-saas', 'SaaS App', 780, 370, 'marketing', 'item'),
-  node('mkt-course', 'Online Course', 960, 370, 'marketing', 'item'),
-  node('mkt-ebook', 'E-Book', 1140, 370, 'marketing', 'item'),
+  // Products cluster
+  node('mkt-products', 'Products', 900, 200, 'marketing'),
+  node('mkt-saas', 'SaaS App', 820, 260, 'marketing', 'item'),
+  node('mkt-course', 'Online Course', 920, 260, 'marketing', 'item'),
+  node('mkt-ebook', 'E-Book', 1020, 260, 'marketing', 'item'),
 
-  // === PERSONAL (Top Right - Purple) - y: -350 to -150, x: 600-1700 ===
-  // Note: 20px gaps to account for stroke width in rendered bounds
-  node('pers-root', 'Personal', 1150, -330, 'personal', 'concept-zone', 80, 40),
+  // === PERSONAL (Top Right - Purple) ===
+  node('pers-root', 'Personal', 750, -50, 'personal', 'concept-zone', 80, 40),
 
-  // Life cluster (left)
-  node('pers-life', 'Life Goals', 720, -260, 'personal'),
-  node('pers-health', 'Health', 620, -190, 'personal', 'item'),
-  node('pers-fitness', 'Fitness', 800, -190, 'personal', 'item'),
-  node('pers-mindfulness', 'Mindfulness', 980, -190, 'personal', 'item'),
+  // Life cluster
+  node('pers-life', 'Life Goals', 650, 0, 'personal'),
+  node('pers-health', 'Health', 580, 60, 'personal', 'item'),
+  node('pers-fitness', 'Fitness', 650, 60, 'personal', 'item'),
+  node('pers-mindfulness', 'Mindfulness', 720, 60, 'personal', 'item'),
 
-  // Growth cluster (center)
-  node('pers-growth', 'Growth', 1150, -260, 'personal'),
-  node('pers-learning', 'Learning', 1160, -190, 'personal', 'item'),
-  node('pers-skills', 'New Skills', 1340, -190, 'personal', 'item'),
+  // Family cluster
+  node('pers-family', 'Family', 850, 0, 'personal'),
+  node('pers-time', 'Quality Time', 800, 60, 'personal', 'item'),
+  node('pers-activities', 'Activities', 900, 60, 'personal', 'item'),
 
-  // Family cluster (right)
-  node('pers-family', 'Family', 1540, -260, 'personal'),
-  node('pers-time', 'Quality Time', 1520, -190, 'personal', 'item'),
-  node('pers-activities', 'Activities', 1700, -190, 'personal', 'item'),
+  // Growth cluster
+  node('pers-growth', 'Growth', 750, -100, 'personal'),
+  node('pers-learning', 'Learning', 680, -40, 'personal', 'item'),
+  node('pers-skills', 'New Skills', 820, -40, 'personal', 'item'),
 ];
 
 // =============================================================================
